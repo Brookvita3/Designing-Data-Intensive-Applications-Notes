@@ -43,7 +43,7 @@ related:
 
 Nhớ lại mẫu hình chung của **Write Skew** ([[03 - Preventing Lost Updates, Write Skew, and Phantoms]]): một transaction đọc dữ liệu (ví dụ *"hiện có 2 bác sĩ đang trực"*), coi đó là **tiền đề (premise)** để ra quyết định ghi xuống database. Nhưng đến lúc transaction đó `commit`, dữ liệu gốc đã bị transaction khác thay đổi — **tiền đề không còn đúng nữa**.
 
-Vì database không thể biết code ứng dụng dùng kết quả câu `SELECT` vào việc gì, để đảm bảo an toàn tuyệt đối, database phải giả định rằng **mọi thay đổi lên tập kết quả của một truy vấn trước đó đều có thể làm lệnh ghi của transaction trở nên vô hiệu** (tồn tại phụ thuộc nhân quả). SSI phát hiện tiền đề lỗi thời qua **đúng 2 trường hợp**:
+Vì database không thể biết code ứng dụng dùng dữ liệu vừa đọc (`SELECT`) để làm gì, nên để an toàn, nó phải mặc định rằng: **hễ dữ liệu đó bị người khác thay đổi, thì các lệnh ghi sau đó của transaction sẽ không còn hợp lệ nữa** (tồn tại phụ thuộc nhân quả). SSI phát hiện tiền đề lỗi thời qua **đúng 2 trường hợp**:
 
 ### Trường hợp 1: Phát hiện đọc phải phiên bản MVCC cũ (Stale MVCC Read) — Figure 7-10
 *(Lệnh ghi chưa commit xảy ra TRƯỚC lệnh đọc của transaction khác).*
@@ -58,7 +58,7 @@ Vì database không thể biết code ứng dụng dùng kết quả câu `SELEC
    - Dòng mới `(1234, Alice, false, created_by=42, deleted_by=nil)`
 3. **Transaction 43** chạy `select count(*) from doctors where on_call = true and shift_id = 1234`. Vì Transaction 42 chưa commit, theo quy tắc MVCC, Transaction 43 **bỏ qua** thay đổi của 42 và vẫn thấy Alice `on_call = true` -> nhận **`2`**. Tuy nhiên, **transaction manager ghi chú lại rằng giá trị này không còn mới nhất nữa** (vì đã bỏ qua lệnh ghi của Tx 42).
 4. **Transaction 42** gửi `commit` -> nhận `ok`.
-5. **Transaction 43** cập nhật Bob thành `false` (`ok`) và gửi `commit`. Lúc này database kiểm tra thấy lệnh ghi của Tx 42 (mà Tx 43 từng bỏ qua) **nay đã commit** -> tiền đề của Tx 43 đã sai -> **ABORT Transaction 43** và yêu cầu `retry...`.
+5. **Transaction 43** cập nhật Bob thành `false` (`ok`) và gửi `commit`. Lúc này database kiểm tra thấy lệnh ghi của Tx 42 (mà Tx 43 từng bỏ qua) **nay đã commit** -> giá trị của Alice ban đầu đã thay đổi -> tiền đề của Tx 43 đã sai -> **ABORT Transaction 43** và yêu cầu `retry...`.
 
 > [!important] Tại sao không abort Transaction 43 ngay ở bước 3?
 > Vì tại thời điểm đọc, database chưa biết Tx 43 là *read-only* hay *read-write* (nếu là *read-only* thì không có rủi ro Write Skew và không cần abort), đồng thời Tx 42 hoàn toàn có thể tự `abort` sau đó. Việc trì hoãn kiểm tra đến lúc `commit` giúp giữ nguyên khả năng chạy các truy vấn phân tích/backup chỉ đọc lâu dài trên Snapshot Isolation mà không bị abort oan.
@@ -71,13 +71,13 @@ Vì database không thể biết code ứng dụng dùng kết quả câu `SELEC
 
 **Giải thích từng bước theo Figure 7-11:**
 1. **Transaction 42** và **Transaction 43** cùng chạy `select count(*) from doctors where on_call = true and shift_id = 1234` và cả hai đều nhận về `2`.
-2. Database dùng **Index-range locks** trên chỉ mục `doctors.shift_id` (nhưng **không hề block** như 2PL, chỉ đóng vai trò **bẫy dây — *tripwire***) để ghi nhận:
+2. Database dùng **Index-range locks** trên chỉ mục `doctors.shift_id` (nhưng **không hề block** như 2PL, chỉ đóng vai trò **bẫy dây — *tripwire***) để ghi nhận rằng data này không còn up-to-date nữa:
    - Key range `1234`: `read by transaction 42`
    - Key range `1234`: `read by transaction 43`
 3. **Transaction 42** chạy `update doctors set on_call = false where name = 'Alice' and shift_id = 1234` (`old: 1234, Alice, true` -> `new: 1234, Alice, false`). Khi cập nhật index `shift_id = 1234`, hệ thống thấy Tx 43 đã đọc dải này nên **gửi thông báo (đánh dấu)** rằng dữ liệu Tx 43 từng đọc đã bị ảnh hưởng (`ok`).
 4. **Transaction 43** cũng cập nhật Bob (`ok`), và tương tự hệ thống đánh dấu ảnh hưởng lên Tx 42.
 5. **Transaction 42** gửi `commit` trước -> **Thành công (`ok`)**! (Vì lúc 42 commit, lệnh ghi của 43 *chưa* commit).
-6. **Transaction 43** gửi `commit` sau -> Hệ thống thấy xung đột từ Tx 42 *đã commit* -> **ABORT Transaction 43** (`retry...`).
+6. **Transaction 43** gửi `commit` sau -> Hệ thống check thấy Tx 42 *đã commit* -> conflict từ data cũ mà **Transaction 43** đã đọc trước đó (trong khoảng key-range 1234) -> **ABORT Transaction 43** (`retry...`).
 
 *(Thông tin theo dõi đọc trên index chỉ cần giữ tạm cho đến khi transaction và toàn bộ các transaction đồng thời với nó kết thúc thì có thể xóa bỏ).*
 

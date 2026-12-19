@@ -51,7 +51,7 @@ Cách đơn giản nhất để tránh xung đột đồng thời là **xóa b�
 Các hệ thống tiêu biểu: **VoltDB / H-Store**, **Redis**, **Datomic**. Nhờ loại bỏ hoàn toàn chi phí điều phối khóa (*locking overhead*), một luồng đơn đôi khi còn nhanh hơn hệ thống đa luồng — nhưng thông lượng bị giới hạn bởi **1 nhân CPU**.
 
 ### Đóng gói Transaction vào Stored Procedures — Figure 7-9
-Trong mô hình client/server tương tác truyền thống (*interactive transaction*), ứng dụng gửi từng câu SQL một, chờ kết quả qua mạng, tính toán rồi gửi tiếp câu sau. Nếu chạy đơn luồng mà lại chờ mạng giữa chừng các câu lệnh thì thông lượng sẽ tụt thê thảm. Do đó, các hệ thống thực thi tuần tự **cấm interactive transactions**, buộc ứng dụng gửi toàn bộ logic giao dịch xuống database một lần dưới dạng **Stored Procedure**:
+Trong mô hình client/server tương tác truyền thống (*interactive transaction*), ứng dụng gửi từng câu SQL một, chờ kết quả qua mạng, tính toán rồi gửi tiếp câu sau. Nếu chạy đơn luồng mà lại chờ mạng giữa chừng các câu lệnh thì throughput sẽ tụt thê thảm. Do đó, các hệ thống thực thi tuần tự **cấm interactive transactions**, buộc ứng dụng gửi toàn bộ logic giao dịch xuống database một lần dưới dạng **Stored Procedure**:
 
 ![[fig-7-09.png]]
 *Figure 7-9: Sự khác biệt giữa interactive transaction và stored procedure (dùng lại ví dụ bác sĩ trực ở Figure 7-8).*
