@@ -42,7 +42,7 @@ Hệ quả cốt lõi là **Partial Failure (Lỗi cục bộ)** và **Nondeterm
 
 ## 2. Cloud Computing vs. Supercomputing (HPC)
 
-Có hai triết lý trái ngược nhau ở hai đầu quang phổ khi xây dựng hệ thống tính toán quy mô lớn:
+Có hai triết lý khác nhau về cách xây dựng các hệ thống máy tính quy mô lớn:
 
 | Tiêu chí | Supercomputing (HPC) | Cloud Computing / Internet Services |
 | :--- | :--- | :--- |

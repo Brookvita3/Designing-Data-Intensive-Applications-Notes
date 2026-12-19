@@ -29,7 +29,7 @@ related:
 # 05 - Fault-Tolerant Consensus and Coordination Services
 
 > [!important] Core Principle (Nguyên lý cốt lõi)
-> Khác với 2PC (phụ thuộc một Coordinator duy nhất và đòi hỏi 100% node đồng ý), các thuật toán **Fault-Tolerant Consensus** (như **Paxos, Raft, Zab, Viewstamped Replication**) trực tiếp hiện thực hóa **Total Order Broadcast** và chỉ cần **đa số quá bán (majority quorum)** để tiến triển. Chúng phá vỡ vòng luẩn quẩn "cần leader để bầu leader" bằng cơ chế **Epoch Numbering** tăng dần và **hai vòng bỏ phiếu có quorum giao nhau**. Trong thực tế, thay vì tự viết consensus, hệ thống lớn thường "thuê ngoài" (*outsource*) bài toán điều phối cho **ZooKeeper**, **etcd**, hoặc **Consul**.
+> Khác với 2PC (phụ thuộc một Coordinator duy nhất và đòi hỏi 100% node đồng ý), các thuật toán **Fault-Tolerant Consensus** (như **Paxos, Raft, Zab, Viewstamped Replication**) trực tiếp hiện thực hóa **Total Order Broadcast** và chỉ cần **majority quorum** để tiến triển. Chúng phá vỡ vòng luẩn quẩn "cần leader để bầu leader" bằng cơ chế **Epoch Numbering** tăng dần và **hai vòng bỏ phiếu có quorum giao nhau**. Trong thực tế, thay vì tự viết consensus, hệ thống lớn thường "thuê ngoài" (*outsource*) bài toán điều phối cho **ZooKeeper**, **etcd**, hoặc **Consul**.
 
 ---
 
@@ -42,7 +42,7 @@ Một thuật toán **Consensus** (đồng thuận) cho phép các node đề xu
 4. **Termination (Kết thúc — Liveness):** Mọi node không bị crash cuối cùng đều phải ra được quyết định (không được treo vĩnh viễn khi có node khác chết — thuộc tính mà **2PC không thỏa mãn**).
 
 ### Giới hạn chịu lỗi & Quorum đa số
-- Để đảm bảo **Termination**, thuật toán consensus bắt buộc phải có **đa số quá bán (strict majority)** các node còn sống và liên lạc được: cần tối thiểu **3 nodes** để chịu được 1 node sập (2/3 là đa số), hoặc **5 nodes** để chịu được 2 node sập (3/5 là đa số).
+- Để đảm bảo **Termination**, thuật toán consensus bắt buộc phải có **strict majority** các node còn sống và liên lạc được: cần tối thiểu **3 nodes** để chịu được 1 node sập (2/3 là đa số), hoặc **5 nodes** để chịu được 2 node sập (3/5 là đa số).
 - Nếu quá nửa số node chết hoặc bị cô lập mạng, hệ thống sẽ ngừng nhận quyết định mới (mất liveness), nhưng **3 thuộc tính safety vẫn được bảo vệ tuyệt đối** — không bao giờ sinh ra quyết định sai lệch.
 - Các thuật toán này mặc định không chống **Byzantine faults** (node nói dối/gửi tin mâu thuẫn); nếu muốn chịu Byzantine faults thì cần ít hơn $1/3$ số node bị lỗi.
 

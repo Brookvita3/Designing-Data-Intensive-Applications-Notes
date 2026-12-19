@@ -111,18 +111,18 @@ Giống như kẹt xe trên đường bộ, sự biến thiên độ trễ trên
 
 ---
 
-## 5. Mạng Đồng Bộ vs. Bất Đồng Bộ & Đánh Đổi Kinh Tế
+## 5. Mạng Đồng Bộ vs. Bất Đồng Bộ & Trade off Cost
 
 Tại sao ta không làm mạng máy tính đáng tin cậy như **mạng điện thoại cố định truyền thống** (không phải di động hay VoIP), nơi cuộc gọi hầu như không bao giờ bị rớt hay trễ tiếng?
 
 - **Mạng chuyển mạch kênh (Circuit-switched / Synchronous network):** Khi bạn gọi điện thoại (ví dụ mạng **ISDN** chạy cố định **4,000 frames/giây**), toàn bộ tuyến đường từ đầu này sang đầu kia sẽ **cấp phát cứng (reserve)** cho bạn một khe băng thông cố định (**16 bits/frame** mỗi chiều, tức đảm bảo gửi đúng 16 bits âm thanh mỗi **250 microseconds**). Không ai khác được dùng khe này khi cuộc gọi còn mở. Nhờ không có hàng đợi tại các router trung gian, mạng đạt được **bounded delay** (độ trễ tối đa cố định).
 - **Mạng chuyển mạch gói (Packet-switched / Asynchronous network):** **Ethernet** và **IP** không có khái niệm *circuit*. Các gói TCP tận dụng cơ hội chiếm dụng bất kỳ băng thông nào đang rảnh. Chúng được tối ưu cho **bursty traffic** (lưu lượng giật cục: tải trang web, gửi email, truyền file — ta chỉ cần xong càng nhanh càng tốt chứ không cần tốc độ bit cố định). Nếu dùng *circuit* để truyền file, đoán băng thông quá thấp thì truyền chậm và lãng phí đường truyền, đoán quá cao thì không thiết lập được kênh.
 
-Các nỗ lực lai ghép như **ATM (Asynchronous Transfer Mode)** (từng cạnh tranh với Ethernet thập niên 1980) hay **InfiniBand** (kiểm soát luồng đầu-cuối ở tầng link, nhưng vẫn có thể trễ khi nghẽn link), cùng với kỹ thuật **QoS (Quality of Service)** và **admission control**, có thể mô phỏng chuyển mạch kênh để đạt độ trễ giới hạn thống kê.
+Các nỗ lực lai ghép như **ATM (Asynchronous Transfer Mode)** (từng cạnh tranh với Ethernet thập niên 1980) hay **InfiniBand** (kiểm soát luồng đầu-cuối ở tầng link, nhưng vẫn có thể trễ khi nghẽn link), cùng với kỹ thuật **QoS (Quality of Service)** và **admission control**, có thể mô phỏng chuyển mạch kênh để đạt statistically bounded delay.
 
 > [!important] Độ trễ biến thiên là bài toán kinh tế, không phải định luật tự nhiên
 > Hãy tưởng tượng một sợi cáp điện thoại chứa được **10,000 cuộc gọi đồng thời**:
 > - **Phân chia tài nguyên tĩnh (Static partitioning):** Nếu chỉ có 1 người gọi và 9,999 khe còn lại bỏ trống, bạn vẫn chỉ nhận đúng băng thông của 1 khe. Tốn kém vì hiệu suất sử dụng thấp (*lower utilization*), nhưng **đảm bảo độ trễ**.
 > - **Phân chia tài nguyên động (Dynamic partitioning):** Internet chia sẻ băng thông động, các máy chen nhau đẩy gói tin lên dây và switch quyết định phát gói nào từng khoảnh khắc. CPU chia sẻ động giữa các thread/VM cũng tương tự. Cách này gây ra hàng đợi và độ trễ biến thiên, nhưng **tối đa hóa hiệu suất sử dụng phần cứng**, giúp mỗi byte truyền đi rẻ hơn rất nhiều.
 >
-> Hiện tại, các public cloud, multi-tenant datacenter và internet đều không bật QoS chặt chẽ; đa số hệ thống phi an toàn sinh mạng chọn **rẻ và kém ổn định** thay vì **đắt và đảm bảo tuyệt đối**. Vì vậy, phần mềm buộc phải giả định rằng nghẽn mạng, hàng đợi và độ trễ không giới hạn luôn có thể xảy ra.
+> Hiện tại, các public cloud, multi-tenant datacenter và internet đều không bật QoS chặt chẽ; đa số hệ thống chọn **rẻ và kém ổn định** thay vì **đắt và đảm bảo tuyệt đối**. Vì vậy, phần mềm buộc phải giả định rằng nghẽn mạng, hàng đợi và độ trễ không giới hạn luôn có thể xảy ra.

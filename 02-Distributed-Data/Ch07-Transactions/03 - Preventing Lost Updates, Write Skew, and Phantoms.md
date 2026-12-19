@@ -58,7 +58,7 @@ SELECT * FROM figures
 UPDATE figures SET position = 'c4' WHERE id = 1234;
 COMMIT;
 ```
-- `FOR UPDATE` buộc database gắn khóa lên mọi dòng trả về; transaction khác muốn đọc/ghi cùng dòng phải chờ. **Nhược điểm:** Rất dễ quên gắn khóa ở một nhánh code nào đó và tạo ra race condition.
+- `FOR UPDATE` buộc database gắn khóa lên mọi dòng trả về; transaction khác muốn đọc/ghi cùng dòng phải chờ. **Nhược điểm:** Rất dễ quên gắn khóa ở một nhánh code nào đó trong khi 2 nhánh chạy song song và tạo ra race condition (vì `SELECT` vẫn đọc được ở trong MVCC).
 
 #### 3. Automatically Detecting Lost Updates (Tự động phát hiện dưới Snapshot Isolation)
 Thay vì chặn tuần tự bằng lock, database cho phép các chu trình read-modify-write chạy song song; nếu phát hiện có lost update, transaction manager sẽ **abort** một transaction và bắt nó thử lại (*retry*).
@@ -103,7 +103,7 @@ Một bệnh viện quy định: **luôn phải có ít nhất 1 bác sĩ trực
 
 ### Bản chất của Write Skew
 Hiện tượng này gọi là **Write Skew**. Nó **không phải dirty write** và cũng **không phải lost update**, vì Alice chỉ sửa dòng của Alice, Bob chỉ sửa dòng của Bob (**hai object hoàn toàn khác nhau**).
-- Có thể xem **Write Skew là dạng tổng quát hóa của Lost Update**: hai transaction đọc chung một tập dữ liệu, sau đó sửa các dữ liệu khác nhau (nếu sửa *cùng* một object thì gọi là dirty write hoặc lost update).
+- Có thể xem **Write Skew là dạng tổng quát hóa của Lost Update**: hai transaction đọc chung một tập dữ liệu, sau đó lại sửa các dữ liệu khác nhau (nếu sửa *cùng* một object thì gọi là dirty write hoặc lost update).
 - **Atomic single-object operations** vô dụng vì liên quan nhiều dòng.
 - **Tự động phát hiện lost update** (trên PostgreSQL `repeatable read`, Oracle `serializable`, SQL Server `snapshot`) **KHÔNG phát hiện được Write Skew!**
 - **Ràng buộc đa đối tượng:** Hầu hết DB không hỗ trợ sẵn ràng buộc kiểm tra chéo nhiều dòng (trừ khi dùng triggers hoặc materialized views).
